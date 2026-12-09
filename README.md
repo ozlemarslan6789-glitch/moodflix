@@ -23,12 +23,12 @@ Her sütun bir çalışma günü (Salı, Çarşamba, Cuma, Pazar x 2 saat).
 Faz                                  | H1              | H2              | H3              |
                                      | Sa Ça Cu Pa     | Sa Ça Cu Pa     | Sa Ça Cu Pa     |
 -------------------------------------|-----------------|-----------------|-----------------|
-F1 Şablon ve temel                   | ██ ██           |                 |                 |
-F2 Güvenlik temeli                   |       ██ ██     |                 |                 |
-F3 Öneri API + TMDB doğrulama        |                 | ██ ██           |                 |
-F4 Arayüz + performans               |                 |       ██ ██     |                 |
-F5 Spoiler'sız sohbet                |                 |                 | ██ ██           |
-F6 Test + güvenlik kontrolü + yayın  |                 |                 |       ██ ██     |
+F1 Şablon ve temel                   |    ██           |                 |                 |
+F2 Güvenlik temeli                   |          ██     |                 |                 |
+F3 Öneri API + TMDB doğrulama        |                 |    ██           |                 |
+F4 Arayüz + performans               |                 |          ██     |                 |
+F5 Spoiler'sız sohbet                |                 |                 |    ██           |
+F6 Test + güvenlik kontrolü + yayın  |                 |                 |          ██     |
 ```
 
 ```mermaid
