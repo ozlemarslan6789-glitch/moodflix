@@ -48,7 +48,11 @@ export function ThemeToggle() {
       aria-label={isDark ? "Açık temaya geç" : "Koyu temaya geç"}
       className="min-h-11 min-w-11 rounded-full"
     >
-      {isDark ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
+      {isDark ? (
+        <Sun className="size-5" aria-hidden="true" />
+      ) : (
+        <Moon className="size-5" aria-hidden="true" />
+      )}
     </Button>
   );
 }
