@@ -88,9 +88,24 @@ export const verifiedMovieSchema = recommendationItemSchema.extend({
   posterUrl: z.url({ error: "Geçersiz afiş bağlantısı." }).nullable(),
 });
 
-export const recommendResponseSchema = z.object({
+export const recommendMoviesResponseSchema = z.object({
+  crisis: z.literal(false).optional(),
   movies: z.array(verifiedMovieSchema).min(MIN_RECOMMENDATIONS).max(MAX_RECOMMENDATIONS),
 });
+
+export const recommendCrisisResponseSchema = z.object({
+  crisis: z.literal(true),
+  supportMessage: z
+    .string({ error: "Destek mesajı metin olmalıdır." })
+    .trim()
+    .min(1, "Destek mesajı boş olamaz."),
+  movies: z.array(verifiedMovieSchema).max(0),
+});
+
+export const recommendResponseSchema = z.union([
+  recommendMoviesResponseSchema,
+  recommendCrisisResponseSchema,
+]);
 
 export type RecommendRequest = z.infer<typeof recommendRequestSchema>;
 export type ChatHistoryItem = z.infer<typeof chatHistoryItemSchema>;
@@ -98,4 +113,6 @@ export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type RecommendationItem = z.infer<typeof recommendationItemSchema>;
 export type RecommendationList = z.infer<typeof recommendationListSchema>;
 export type VerifiedMovie = z.infer<typeof verifiedMovieSchema>;
+export type RecommendMoviesResponse = z.infer<typeof recommendMoviesResponseSchema>;
+export type RecommendCrisisResponse = z.infer<typeof recommendCrisisResponseSchema>;
 export type RecommendResponse = z.infer<typeof recommendResponseSchema>;
