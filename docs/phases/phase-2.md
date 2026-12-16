@@ -4,7 +4,7 @@ Branch: `phase/2-security` • Kriter odağı: güvenlik
 
 ## Görevler
 
-- [ ] **2.1 (Gün 1, 1 sa)** `src/lib/env.ts`: zod ile env doğrulama (eksikse açılışta hata). `.env.local` git'te yok.
+- [x] **2.1 (Gün 1, 1 sa)** `src/lib/env.ts`: zod ile env doğrulama (eksikse açılışta hata). `.env.local` git'te yok.
 - [ ] **2.2 (Gün 1, 1 sa)** `src/lib/schemas.ts`: giriş (mood ≤ 300, mesaj ≤ 500) ve çıkış (`{title, year, reason}[]`, 3-5) şemaları.
 - [ ] **2.3 (Gün 2, 1 sa)** `next.config`: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
 - [ ] **2.4 (Gün 2, 1 sa)** `src/lib/ratelimit.ts` (IP başına dakikada `RATE_LIMIT_PER_MIN`) ve genel hata yardımcısı (iç detay sızdırmaz).
