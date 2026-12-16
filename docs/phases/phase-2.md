@@ -11,10 +11,10 @@ Branch: `phase/2-security` • Kriter odağı: güvenlik
 
 ## Kabul kriterleri
 
-- [ ] Eksik env ile uygulama anlaşılır hata verir.
-- [ ] Yanıt başlıklarında güvenlik başlıkları görünür.
-- [ ] Rate limit aşımı 429 döner (kısa script ile doğrula).
-- [ ] `lint`, `typecheck`, `build` temiz.
+- [x] Eksik env ile uygulama anlaşılır hata verir.
+- [x] Yanıt başlıklarında güvenlik başlıkları görünür.
+- [x] Rate limit aşımı 429 döner (kısa script ile doğrula).
+- [x] `lint`, `typecheck`, `build` temiz.
 
 ## Devir notu (Faz 3'e)
 
