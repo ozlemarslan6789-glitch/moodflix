@@ -1,6 +1,12 @@
 import { requestMovieRecommendations } from "@/lib/claude";
 import { env } from "@/lib/env";
-import { ApiError, ERROR_MESSAGES, handleApiError, logServerError, parseRequestJson } from "@/lib/errors";
+import {
+  ApiError,
+  ERROR_MESSAGES,
+  handleApiError,
+  logServerError,
+  parseRequestJson,
+} from "@/lib/errors";
 import { assertRateLimit, buildRateLimitHeaders } from "@/lib/ratelimit";
 import {
   MAX_RECOMMENDATIONS,
