@@ -1,10 +1,35 @@
 import { requestMovieRecommendations } from "@/lib/claude";
 import { env } from "@/lib/env";
-import { handleApiError, parseRequestJson } from "@/lib/errors";
+import { ApiError, ERROR_MESSAGES, handleApiError, logServerError, parseRequestJson } from "@/lib/errors";
 import { assertRateLimit, buildRateLimitHeaders } from "@/lib/ratelimit";
-import { recommendRequestSchema } from "@/lib/schemas";
+import {
+  MAX_RECOMMENDATIONS,
+  MIN_RECOMMENDATIONS,
+  recommendRequestSchema,
+  type RecommendationItem,
+  type VerifiedMovie,
+} from "@/lib/schemas";
+import { verifyMovieRecommendation } from "@/lib/tmdb";
 
 const RECOMMEND_MAX_BODY_BYTES = 4_096;
+
+async function verifyRecommendationsBatch(
+  items: readonly RecommendationItem[],
+  existing: readonly VerifiedMovie[] = []
+): Promise<VerifiedMovie[]> {
+  const results = await Promise.all(items.map((item) => verifyMovieRecommendation(item)));
+  const seenIds = new Set(existing.map((movie) => movie.id));
+  const merged = [...existing];
+
+  for (const movie of results) {
+    if (!movie || seenIds.has(movie.id)) continue;
+    seenIds.add(movie.id);
+    merged.push(movie);
+    if (merged.length >= MAX_RECOMMENDATIONS) break;
+  }
+
+  return merged;
+}
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -15,12 +40,12 @@ export async function POST(request: Request): Promise<Response> {
       RECOMMEND_MAX_BODY_BYTES
     );
 
-    const recommendation = await requestMovieRecommendations(mood);
     const headers = {
       "Cache-Control": "no-store",
       ...buildRateLimitHeaders(rateLimit),
     };
 
+    const recommendation = await requestMovieRecommendations(mood);
     if (recommendation.crisis) {
       return Response.json(
         {
@@ -32,7 +57,38 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    return Response.json({ movies: recommendation.movies }, { status: 200, headers });
+    let verifiedMovies = await verifyRecommendationsBatch(recommendation.movies);
+
+    if (verifiedMovies.length < MIN_RECOMMENDATIONS) {
+      const excludeTitles = Array.from(
+        new Set([
+          ...recommendation.movies.map((movie) => movie.title),
+          ...verifiedMovies.map((movie) => movie.title),
+        ])
+      );
+      const retryRecommendation = await requestMovieRecommendations(mood, { excludeTitles });
+      if (retryRecommendation.crisis) {
+        return Response.json(
+          {
+            crisis: true,
+            supportMessage: retryRecommendation.supportMessage,
+            movies: [],
+          },
+          { status: 200, headers }
+        );
+      }
+      verifiedMovies = await verifyRecommendationsBatch(retryRecommendation.movies, verifiedMovies);
+    }
+
+    if (verifiedMovies.length < MIN_RECOMMENDATIONS) {
+      logServerError(
+        `Yetersiz doğrulanmış film sayısı: ${verifiedMovies.length}`,
+        "api/recommend/verify"
+      );
+      throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+    }
+
+    return Response.json({ movies: verifiedMovies }, { status: 200, headers });
   } catch (error) {
     return handleApiError(error, "api/recommend");
   }

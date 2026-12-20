@@ -5,8 +5,8 @@ Branch: `phase/3-recommend-api` • Kriter odağı: güvenlik, hız
 ## Görevler
 
 - [x] **3.1 (Gün 1, 2 sa)** `src/lib/claude.ts` + `/api/recommend/route.ts`: yalnızca JSON iste, zod ile parse et, `max_tokens: 600`, kullanıcı metni yalnızca `user` rolünde, kriz sinyalinde nazik destek mesajı.
-- [ ] **3.2 (Gün 2, 1 sa)** `src/lib/tmdb.ts` (sunucu tarafı): ad+yıl araması, TMDB id, afiş yolu `w342`, `revalidate: 86400`.
-- [ ] **3.3 (Gün 2, 1 sa)** Önerileri `Promise.all` ile doğrula, bulunamayanı ele, 3'ten az kalırsa bir kez yeniden dene.
+- [x] **3.2 (Gün 2, 1 sa)** `src/lib/tmdb.ts` (sunucu tarafı): ad+yıl araması, TMDB id, afiş yolu `w342`, `revalidate: 86400`.
+- [x] **3.3 (Gün 2, 1 sa)** Önerileri `Promise.all` ile doğrula, bulunamayanı ele, 3'ten az kalırsa bir kez yeniden dene.
 
 ## Kabul kriterleri
 
