@@ -14,9 +14,7 @@ const trimOrUndefined = (value: string | undefined): string | undefined => {
 };
 
 export const envSchema = z.object({
-  ANTHROPIC_API_KEY: z
-    .string({ error: "ANTHROPIC_API_KEY zorunludur (.env.local içinde tanımlayın)." })
-    .min(1, "ANTHROPIC_API_KEY boş bırakılamaz."),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
   ANTHROPIC_MODEL_RECOMMEND: z.string().min(1).default("claude-haiku-5-5"),
   ANTHROPIC_MODEL_CHAT: z.string().min(1).default("claude-sonnet-5-5"),
   TMDB_API_KEY: z
