@@ -41,7 +41,7 @@
   --card-foreground: oklch(0.16 0.012 265);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.16 0.012 265);
-  --primary: oklch(0.49 0.21 22);
+  --primary: oklch(0.45 0.21 22);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.95 0.01 80);
   --secondary-foreground: oklch(0.22 0.015 265);
@@ -110,7 +110,9 @@
     @apply bg-background text-foreground font-sans;
   }
   a:focus-visible,
-  button:focus-visible {
+  button:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
