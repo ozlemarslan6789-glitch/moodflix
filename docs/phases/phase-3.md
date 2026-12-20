@@ -10,10 +10,10 @@ Branch: `phase/3-recommend-api` • Kriter odağı: güvenlik, hız
 
 ## Kabul kriterleri
 
-- [ ] `curl` ile `{"mood":"mutsuzum, ağlamalı aşk filmi"}` → 3-5 doğrulanmış film (id, afiş, yıl, neden).
-- [ ] Uydurma film listede yok. Boş/uzun mood → 400, limit aşımı → 429.
-- [ ] API anahtarları tarayıcı bundle'ında yok.
-- [ ] `lint`, `typecheck`, `build` temiz.
+- [x] `curl` ile `{"mood":"mutsuzum, ağlamalı aşk filmi"}` → 3-5 doğrulanmış film (id, afiş, yıl, neden).
+- [x] Uydurma film listede yok. Boş/uzun mood → 400, limit aşımı → 429.
+- [x] API anahtarları tarayıcı bundle'ında yok.
+- [x] `lint`, `typecheck`, `build` temiz.
 
 ## Devir notu (Faz 4'e)
 

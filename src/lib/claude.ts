@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "@/lib/env";
 import { ApiError, ERROR_MESSAGES, logServerError } from "@/lib/errors";
+import { getMockRecommendations } from "@/lib/mock-recommendations";
 import { recommendationListSchema, type RecommendationList } from "@/lib/schemas";
 
 if (typeof window !== "undefined") {
@@ -98,6 +99,10 @@ export async function requestMovieRecommendations(
   }
 
   const excluded = options?.excludeTitles?.filter((title) => title.trim().length > 0) ?? [];
+  if (!env.ANTHROPIC_API_KEY) {
+    return { crisis: false, movies: getMockRecommendations(mood, excluded) };
+  }
+
   const userContent =
     excluded.length > 0 ? `${mood}\n\nBu filmleri tekrar önerme: ${excluded.join(", ")}` : mood;
 
