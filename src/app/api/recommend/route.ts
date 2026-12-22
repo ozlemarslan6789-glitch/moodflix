@@ -1,4 +1,8 @@
-import { requestMovieRecommendations } from "@/lib/claude";
+import {
+  CRISIS_SUPPORT_MESSAGE,
+  detectCrisisSignal,
+  requestMovieRecommendations,
+} from "@/lib/claude";
 import { env } from "@/lib/env";
 import {
   ApiError,
@@ -15,7 +19,7 @@ import {
   type RecommendationItem,
   type VerifiedMovie,
 } from "@/lib/schemas";
-import { verifyMovieRecommendation } from "@/lib/tmdb";
+import { discoverMoviesByMood, verifyMovieRecommendation } from "@/lib/tmdb";
 
 const RECOMMEND_MAX_BODY_BYTES = 4_096;
 
@@ -50,6 +54,28 @@ export async function POST(request: Request): Promise<Response> {
       "Cache-Control": "no-store",
       ...buildRateLimitHeaders(rateLimit),
     };
+
+    if (detectCrisisSignal(mood)) {
+      return Response.json(
+        {
+          crisis: true,
+          supportMessage: CRISIS_SUPPORT_MESSAGE,
+          movies: [],
+        },
+        { status: 200, headers }
+      );
+    }
+
+    if (!env.ANTHROPIC_API_KEY) {
+      const discovered = await discoverMoviesByMood(
+        mood,
+        requestedExcludeTitles,
+        MAX_RECOMMENDATIONS
+      );
+      if (discovered.length >= MIN_RECOMMENDATIONS) {
+        return Response.json({ movies: discovered }, { status: 200, headers });
+      }
+    }
 
     const recommendation = await requestMovieRecommendations(mood, {
       excludeTitles: requestedExcludeTitles,
