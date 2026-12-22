@@ -17,6 +17,7 @@ if (typeof window !== "undefined") {
 }
 
 const TMDB_SEARCH_MOVIE_URL = "https://api.themoviedb.org/3/search/movie";
+const TMDB_MOVIE_DETAIL_URL = "https://api.themoviedb.org/3/movie";
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 const TMDB_TIMEOUT_MS = 10_000;
 export const TMDB_POSTER_SIZE = "w342";
@@ -35,6 +36,17 @@ const tmdbSearchResponseSchema = z.object({
   results: z.array(tmdbMovieHitSchema),
 });
 
+const tmdbMovieDetailSchema = z.object({
+  id: movieIdSchema,
+  title: z.string().default(""),
+  original_title: z.string().default(""),
+  release_date: z.string().nullish(),
+  poster_path: z.string().nullish(),
+  overview: z.string().nullish(),
+  runtime: z.number().int().nonnegative().nullish(),
+  genres: z.array(z.object({ id: z.number(), name: z.string() })).default([]),
+});
+
 type TmdbMovieHit = z.infer<typeof tmdbMovieHitSchema>;
 
 export interface TmdbMovieMatch {
@@ -43,6 +55,17 @@ export interface TmdbMovieMatch {
   originalTitle: string;
   year: number;
   posterUrl: string | null;
+}
+
+export interface TmdbMovieDetail {
+  id: number;
+  title: string;
+  originalTitle: string;
+  year: number | null;
+  posterUrl: string | null;
+  overview: string | null;
+  runtime: number | null;
+  genres: string[];
 }
 
 export function buildTmdbPosterUrl(posterPath: string | null | undefined): string | null {
@@ -182,4 +205,55 @@ export async function verifyMovieRecommendation(
     reason: item.reason,
   });
   return verified.success ? verified.data : null;
+}
+
+export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> {
+  if (!Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+
+  const url = new URL(`${TMDB_MOVIE_DETAIL_URL}/${id}`);
+  url.searchParams.set("language", "tr-TR");
+  const headers = applyTmdbAuth(url);
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers,
+    signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
+    next: { revalidate: TMDB_REVALIDATE_SECONDS },
+  }).catch((error: unknown) => {
+    logServerError(error, "tmdb/detail-fetch");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  });
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    logServerError(`TMDB detail HTTP ${response.status}`, "tmdb/detail-http");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  }
+
+  const rawPayload: unknown = await response.json().catch(() => null);
+  const parsed = tmdbMovieDetailSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    logServerError(parsed.error, "tmdb/detail-parse");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  }
+
+  const data = parsed.data;
+  const displayTitle = data.title.trim() || data.original_title.trim();
+  if (!displayTitle) return null;
+
+  return {
+    id: data.id,
+    title: displayTitle,
+    originalTitle: data.original_title.trim() || displayTitle,
+    year: parseReleaseYear(data.release_date),
+    posterUrl: buildTmdbPosterUrl(data.poster_path),
+    overview: data.overview?.trim() || null,
+    runtime: data.runtime && data.runtime > 0 ? data.runtime : null,
+    genres: data.genres.map((genre) => genre.name.trim()).filter(Boolean),
+  };
 }
