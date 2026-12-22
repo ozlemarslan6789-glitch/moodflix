@@ -321,6 +321,12 @@ async function fetchTmdbDiscoverPage(
   if (genreIds.length > 0) {
     url.searchParams.set("with_genres", genreIds.join(","));
   }
+  if (
+    !genreIds.includes(10749) &&
+    (genreIds.includes(10752) || genreIds.includes(27) || genreIds.includes(28))
+  ) {
+    url.searchParams.set("without_genres", "10749");
+  }
 
   const headers = applyTmdbAuth(url);
   const response = await fetch(url.toString(), {
