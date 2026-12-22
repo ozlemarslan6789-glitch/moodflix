@@ -262,23 +262,23 @@ export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> 
 }
 
 const MOOD_GENRE_RULES: ReadonlyArray<{ genreId: number; pattern: RegExp }> = [
-  { genreId: 10749, pattern: /aşk|ask|romantik|sevgi|flört|flort/u },
-  { genreId: 18, pattern: /hüzün|huzun|mutsuz|ağla|agla|dram|duygusal|yalnız|yalniz|melankoli/u },
-  { genreId: 35, pattern: /komedi|eğlen|eglen|gülmek|gulmek|kahkaha|neşe|nese|hafif|kafamı dağıt|kafami dagit|keyif/u },
-  { genreId: 53, pattern: /gerilim|heyecan|sürükle|surukle|psikolojik/u },
-  { genreId: 9648, pattern: /gizem|polisiye|dedektif|esrar|yağmur|yagmur/u },
-  { genreId: 878, pattern: /bilim kurgu|uzay|gelecek|zaman|yapay zeka|distopya|sci-fi/u },
-  { genreId: 27, pattern: /korku|ürpert|urpert|hayalet|canavar|kabus|karanlık|karanlik/u },
-  { genreId: 28, pattern: /aksiyon|dövüş|dovus|adrenalin|hızlı|hizli|soygun/u },
-  { genreId: 12, pattern: /macera|yolculuk|keşif|kesif/u },
-  { genreId: 16, pattern: /animasyon|çizgi|cizgi|anime|masal|nostalji/u },
-  { genreId: 10751, pattern: /aile|çocuk|cocuk|sıcak|sicak|içimi ısıt|icimi isit|umut|iyi hisset/u },
-  { genreId: 14, pattern: /fantastik|büyü|buyu|ejderha|masalsı|masalsi/u },
-  { genreId: 99, pattern: /belgesel/u },
-  { genreId: 80, pattern: /suç|suc|mafya|gangster/u },
-  { genreId: 10402, pattern: /müzik|muzik|müzikal|muzikal|konser/u },
-  { genreId: 36, pattern: /tarih|dönem|donem|antik/u },
-  { genreId: 10752, pattern: /savaş|savas|asker/u },
+  { genreId: 10752, pattern: /(?<!\p{L})(?:savaş|savas|asker|cephe|ordu|muharebe)/u },
+  { genreId: 27, pattern: /(?<!\p{L})(?:korku|ürpert|urpert|hayalet|canavar|kabus|zombi|vampir)/u },
+  { genreId: 878, pattern: /(?<!\p{L})(?:bilim\s*kurgu|uzay|gelecek|yapay\s*zeka|distopya|sci-fi)/u },
+  { genreId: 16, pattern: /(?<!\p{L})(?:animasyon|çizgi|cizgi|anime|masal|nostalji)/u },
+  { genreId: 99, pattern: /(?<!\p{L})belgesel/u },
+  { genreId: 10402, pattern: /(?<!\p{L})(?:müzik|muzik|müzikal|muzikal|konser)/u },
+  { genreId: 36, pattern: /(?<!\p{L})(?:tarih|tarihi|dönem|donem|antik)/u },
+  { genreId: 80, pattern: /(?<!\p{L})(?:suç|suc|mafya|gangster|soygun)/u },
+  { genreId: 9648, pattern: /(?<!\p{L})(?:gizem|polisiye|dedektif|esrar|yağmur|yagmur)/u },
+  { genreId: 10749, pattern: /(?<!\p{L})(?:aşk|ask|romantik|sevgi|flört|flort)/u },
+  { genreId: 35, pattern: /(?<!\p{L})(?:komedi|eğlen|eglen|gülmek|gulmek|kahkaha|neşe|nese|hafif|kafamı\s*dağıt|kafami\s*dagit|keyif)/u },
+  { genreId: 28, pattern: /(?<!\p{L})(?:aksiyon|dövüş|dovus|adrenalin|hızlı|hizli)/u },
+  { genreId: 12, pattern: /(?<!\p{L})(?:macera|yolculuk|keşif|kesif)/u },
+  { genreId: 14, pattern: /(?<!\p{L})(?:fantastik|büyü|buyu|ejderha|masalsı|masalsi)/u },
+  { genreId: 10751, pattern: /(?<!\p{L})(?:aile|çocuk|cocuk|sıcak|sicak|içimi\s*ısıt|icimi\s*isit|umut|iyi\s*hisset)/u },
+  { genreId: 53, pattern: /(?<!\p{L})(?:gerilim|heyecan|sürükle|surukle|psikolojik)/u },
+  { genreId: 18, pattern: /(?<!\p{L})(?:hüzün|huzun|mutsuz|ağla|agla|dram|duygusal|yalnız|yalniz|melankoli)/u },
 ];
 
 const DISCOVER_SORT_OPTIONS = ["popularity.desc", "vote_average.desc", "revenue.desc"] as const;
@@ -319,7 +319,7 @@ async function fetchTmdbDiscoverPage(
   url.searchParams.set("vote_average.gte", "6.2");
   url.searchParams.set("page", String(page));
   if (genreIds.length > 0) {
-    url.searchParams.set("with_genres", genreIds.join("|"));
+    url.searchParams.set("with_genres", genreIds.join(","));
   }
 
   const headers = applyTmdbAuth(url);
@@ -365,6 +365,10 @@ export async function discoverMoviesByMood(
   if (results.length < limit) {
     const fallback = await fetchTmdbDiscoverPage(genreIds, 1, "popularity.desc");
     results = fallback.results;
+  }
+  if (results.length < limit && genreIds.length > 1) {
+    const singleGenreFallback = await fetchTmdbDiscoverPage([genreIds[0]], 1, "popularity.desc");
+    results = singleGenreFallback.results;
   }
 
   const shuffled = [...results];
