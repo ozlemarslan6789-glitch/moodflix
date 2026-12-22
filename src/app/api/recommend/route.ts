@@ -40,7 +40,7 @@ async function verifyRecommendationsBatch(
 export async function POST(request: Request): Promise<Response> {
   try {
     const rateLimit = assertRateLimit(request, { limit: env.RATE_LIMIT_PER_MIN });
-    const { mood } = await parseRequestJson(
+    const { mood, excludeTitles: requestedExcludeTitles } = await parseRequestJson(
       request,
       recommendRequestSchema,
       RECOMMEND_MAX_BODY_BYTES
@@ -51,7 +51,9 @@ export async function POST(request: Request): Promise<Response> {
       ...buildRateLimitHeaders(rateLimit),
     };
 
-    const recommendation = await requestMovieRecommendations(mood);
+    const recommendation = await requestMovieRecommendations(mood, {
+      excludeTitles: requestedExcludeTitles,
+    });
     if (recommendation.crisis) {
       return Response.json(
         {
@@ -68,6 +70,7 @@ export async function POST(request: Request): Promise<Response> {
     if (verifiedMovies.length < MIN_RECOMMENDATIONS) {
       const excludeTitles = Array.from(
         new Set([
+          ...(requestedExcludeTitles ?? []),
           ...recommendation.movies.map((movie) => movie.title),
           ...verifiedMovies.map((movie) => movie.title),
         ])
