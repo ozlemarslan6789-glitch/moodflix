@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, RotateCcw, Send, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, RotateCcw, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MAX_CHAT_HISTORY_ITEMS, MAX_CHAT_MESSAGE_LENGTH } from "@/lib/constants";
@@ -203,6 +203,14 @@ export function ChatPanel({ movie }: ChatPanelProps) {
     void sendMessage(requestError.failedPrompt, withoutLastUser);
   };
 
+  const handleClearChat = () => {
+    abortControllerRef.current?.abort();
+    setMessages([]);
+    setValidationError(null);
+    setRequestError(null);
+    setIsStreaming(false);
+  };
+
   const remaining = MAX_CHAT_MESSAGE_LENGTH - input.length;
   const isNearLimit = remaining <= 50;
 
@@ -216,10 +224,22 @@ export function ChatPanel({ movie }: ChatPanelProps) {
           <Sparkles className="size-4 text-primary" aria-hidden="true" />
           <span>{movie.title} Hakkında Sor</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-          <ShieldCheck className="size-3.5" aria-hidden="true" />
-          <span>Bu sohbet spoiler vermez</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {messages.length > 0 ? (
+            <button
+              type="button"
+              onClick={handleClearChat}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              <span>Yeni Sohbet</span>
+            </button>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            <span>Bu sohbet spoiler vermez</span>
+          </span>
+        </div>
       </div>
 
       <div

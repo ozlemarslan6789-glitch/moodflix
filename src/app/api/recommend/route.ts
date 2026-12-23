@@ -66,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    if (!env.ANTHROPIC_API_KEY) {
+    if (!env.GEMINI_API_KEY && !env.ANTHROPIC_API_KEY) {
       const discovered = await discoverMoviesByMood(
         mood,
         requestedExcludeTitles,

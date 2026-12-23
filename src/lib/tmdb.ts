@@ -47,7 +47,19 @@ const tmdbMovieDetailSchema = z.object({
   poster_path: z.string().nullish(),
   overview: z.string().nullish(),
   runtime: z.number().int().nonnegative().nullish(),
+  tagline: z.string().nullish(),
+  vote_average: z.number().nonnegative().nullish(),
   genres: z.array(z.object({ id: z.number(), name: z.string() })).default([]),
+  credits: z
+    .object({
+      cast: z
+        .array(z.object({ name: z.string(), order: z.number().optional() }))
+        .default([]),
+      crew: z
+        .array(z.object({ name: z.string(), job: z.string().optional() }))
+        .default([]),
+    })
+    .optional(),
 });
 
 type TmdbMovieHit = z.infer<typeof tmdbMovieHitSchema>;
@@ -69,6 +81,10 @@ export interface TmdbMovieDetail {
   overview: string | null;
   runtime: number | null;
   genres: string[];
+  director?: string | null;
+  cast?: string[];
+  tagline?: string | null;
+  voteAverage?: number | null;
 }
 
 export function buildTmdbPosterUrl(posterPath: string | null | undefined): string | null {
@@ -217,6 +233,7 @@ export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> 
 
   const url = new URL(`${TMDB_MOVIE_DETAIL_URL}/${id}`);
   url.searchParams.set("language", "tr-TR");
+  url.searchParams.set("append_to_response", "credits");
   const headers = applyTmdbAuth(url);
 
   const response = await fetch(url.toString(), {
@@ -249,6 +266,16 @@ export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> 
   const displayTitle = data.title.trim() || data.original_title.trim();
   if (!displayTitle) return null;
 
+  const director =
+    data.credits?.crew.find((member) => member.job === "Director")?.name.trim() || null;
+  const cast =
+    data.credits?.cast
+      .slice()
+      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+      .slice(0, 6)
+      .map((member) => member.name.trim())
+      .filter(Boolean) ?? [];
+
   return {
     id: data.id,
     title: displayTitle,
@@ -258,6 +285,13 @@ export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> 
     overview: data.overview?.trim() || null,
     runtime: data.runtime && data.runtime > 0 ? data.runtime : null,
     genres: data.genres.map((genre) => genre.name.trim()).filter(Boolean),
+    director,
+    cast,
+    tagline: data.tagline?.trim() || null,
+    voteAverage:
+      data.vote_average && data.vote_average > 0
+        ? Math.round(data.vote_average * 10) / 10
+        : null,
   };
 }
 
