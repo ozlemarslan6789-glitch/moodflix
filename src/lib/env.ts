@@ -6,7 +6,7 @@ if (typeof window !== "undefined") {
   );
 }
 
-const PUBLIC_SECRET_PATTERN = /^NEXT_PUBLIC_.*(KEY|SECRET|TOKEN|ANTHROPIC|TMDB)/i;
+const PUBLIC_SECRET_PATTERN = /^NEXT_PUBLIC_.*(KEY|SECRET|TOKEN|ANTHROPIC|GEMINI|TMDB)/i;
 
 const trimOrUndefined = (value: string | undefined): string | undefined => {
   const trimmed = value?.trim();
@@ -14,9 +14,12 @@ const trimOrUndefined = (value: string | undefined): string | undefined => {
 };
 
 export const envSchema = z.object({
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL_RECOMMEND: z.string().min(1).default("gemini-2.5-flash"),
+  GEMINI_MODEL_CHAT: z.string().min(1).default("gemini-2.5-flash"),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  ANTHROPIC_MODEL_RECOMMEND: z.string().min(1).default("claude-haiku-5-5"),
-  ANTHROPIC_MODEL_CHAT: z.string().min(1).default("claude-sonnet-5-5"),
+  ANTHROPIC_MODEL_RECOMMEND: z.string().min(1).default("claude-haiku-4-5-20251001"),
+  ANTHROPIC_MODEL_CHAT: z.string().min(1).default("claude-sonnet-4-5-20250929"),
   TMDB_API_KEY: z
     .string({ error: "TMDB_API_KEY zorunludur (.env.local içinde tanımlayın)." })
     .min(1, "TMDB_API_KEY boş bırakılamaz."),
@@ -45,6 +48,9 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const result = envSchema.safeParse({
+    GEMINI_API_KEY: trimOrUndefined(rawEnv.GEMINI_API_KEY),
+    GEMINI_MODEL_RECOMMEND: trimOrUndefined(rawEnv.GEMINI_MODEL_RECOMMEND),
+    GEMINI_MODEL_CHAT: trimOrUndefined(rawEnv.GEMINI_MODEL_CHAT),
     ANTHROPIC_API_KEY: trimOrUndefined(rawEnv.ANTHROPIC_API_KEY),
     ANTHROPIC_MODEL_RECOMMEND: trimOrUndefined(rawEnv.ANTHROPIC_MODEL_RECOMMEND),
     ANTHROPIC_MODEL_CHAT: trimOrUndefined(rawEnv.ANTHROPIC_MODEL_CHAT),

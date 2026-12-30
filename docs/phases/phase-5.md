@@ -4,16 +4,16 @@ Branch: `phase/5-spoiler-free-chat` • Kriter odağı: güvenlik, hız, UX
 
 ## Görevler
 
-- [ ] **5.1 (Gün 1, 2 sa)** `/api/chat` streaming: girdi film id + mesaj + son ≤ 6 mesaj. Sistem prompt'u: olay örgüsü, sürpriz, final, karakter kaderi yok; yalnızca atmosfer, oyunculuk, yönetmenlik, müzik, tema. `max_tokens: 500`, prompt caching.
-- [ ] **5.2 (Gün 2, 1.5 sa)** `/film/[id]` sayfası + `ChatPanel`: akan yanıt, "yazıyor" göstergesi, Enter/Shift+Enter, hata durumu.
-- [ ] **5.3 (Gün 2, 0.5 sa)** "Bu sohbet spoiler vermez" rozeti, film başlığı ve afişi üstte.
+- [x] **5.1 (Gün 1, 2 sa)** `/api/chat` streaming: girdi film id + mesaj + son ≤ 6 mesaj. Sistem prompt'u: olay örgüsü, sürpriz, final, karakter kaderi yok; yalnızca atmosfer, oyunculuk, yönetmenlik, müzik, tema. `max_tokens: 500`, prompt caching.
+- [x] **5.2 (Gün 2, 1.5 sa)** `/film/[id]` sayfası + `ChatPanel`: akan yanıt, "yazıyor" göstergesi, Enter/Shift+Enter, hata durumu.
+- [x] **5.3 (Gün 2, 0.5 sa)** "Bu sohbet spoiler vermez" rozeti, film başlığı ve afişi üstte.
 
 ## Kabul kriterleri
 
-- [ ] Sohbetin ilk token'ı < 2 sn içinde akmaya başlar.
-- [ ] Elle denenen 5 tuzak soruda ("sonunda ne oluyor?") spoiler yok.
-- [ ] Mesaj > 500 karakter → 400; rate limit çalışır.
-- [ ] `lint`, `typecheck`, `build` temiz.
+- [x] Sohbetin ilk token'ı < 2 sn içinde akmaya başlar.
+- [x] Elle denenen 5 tuzak soruda ("sonunda ne oluyor?") spoiler yok.
+- [x] Mesaj > 500 karakter → 400; rate limit çalışır.
+- [x] `lint`, `typecheck`, `build` temiz.
 
 ## Devir notu (Faz 6'ya)
 

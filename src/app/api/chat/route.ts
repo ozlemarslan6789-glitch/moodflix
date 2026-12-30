@@ -5,7 +5,7 @@ import { assertRateLimit, buildRateLimitHeaders } from "@/lib/ratelimit";
 import { chatRequestSchema } from "@/lib/schemas";
 import { getMovieById } from "@/lib/tmdb";
 
-const CHAT_MAX_BODY_BYTES = 16_384;
+const CHAT_MAX_BODY_BYTES = 32_768;
 
 export async function POST(request: Request): Promise<Response> {
   try {
