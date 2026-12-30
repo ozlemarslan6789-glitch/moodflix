@@ -55,6 +55,12 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-md"
+        >
+          İçeriğe atla
+        </a>
         <header className="sticky top-0 z-10 border-b border-border/80 bg-background/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
             <Link
