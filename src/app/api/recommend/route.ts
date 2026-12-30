@@ -1,4 +1,8 @@
-import { requestMovieRecommendations } from "@/lib/claude";
+import {
+  CRISIS_SUPPORT_MESSAGE,
+  detectCrisisSignal,
+  requestMovieRecommendations,
+} from "@/lib/claude";
 import { env } from "@/lib/env";
 import {
   ApiError,
@@ -15,7 +19,7 @@ import {
   type RecommendationItem,
   type VerifiedMovie,
 } from "@/lib/schemas";
-import { verifyMovieRecommendation } from "@/lib/tmdb";
+import { discoverMoviesByMood, verifyMovieRecommendation } from "@/lib/tmdb";
 
 const RECOMMEND_MAX_BODY_BYTES = 4_096;
 
@@ -40,7 +44,7 @@ async function verifyRecommendationsBatch(
 export async function POST(request: Request): Promise<Response> {
   try {
     const rateLimit = assertRateLimit(request, { limit: env.RATE_LIMIT_PER_MIN });
-    const { mood } = await parseRequestJson(
+    const { mood, excludeTitles: requestedExcludeTitles } = await parseRequestJson(
       request,
       recommendRequestSchema,
       RECOMMEND_MAX_BODY_BYTES
@@ -51,7 +55,31 @@ export async function POST(request: Request): Promise<Response> {
       ...buildRateLimitHeaders(rateLimit),
     };
 
-    const recommendation = await requestMovieRecommendations(mood);
+    if (detectCrisisSignal(mood)) {
+      return Response.json(
+        {
+          crisis: true,
+          supportMessage: CRISIS_SUPPORT_MESSAGE,
+          movies: [],
+        },
+        { status: 200, headers }
+      );
+    }
+
+    if (!env.ANTHROPIC_API_KEY) {
+      const discovered = await discoverMoviesByMood(
+        mood,
+        requestedExcludeTitles,
+        MAX_RECOMMENDATIONS
+      );
+      if (discovered.length >= MIN_RECOMMENDATIONS) {
+        return Response.json({ movies: discovered }, { status: 200, headers });
+      }
+    }
+
+    const recommendation = await requestMovieRecommendations(mood, {
+      excludeTitles: requestedExcludeTitles,
+    });
     if (recommendation.crisis) {
       return Response.json(
         {
@@ -68,6 +96,7 @@ export async function POST(request: Request): Promise<Response> {
     if (verifiedMovies.length < MIN_RECOMMENDATIONS) {
       const excludeTitles = Array.from(
         new Set([
+          ...(requestedExcludeTitles ?? []),
           ...recommendation.movies.map((movie) => movie.title),
           ...verifiedMovies.map((movie) => movie.title),
         ])

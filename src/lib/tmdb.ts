@@ -17,6 +17,7 @@ if (typeof window !== "undefined") {
 }
 
 const TMDB_SEARCH_MOVIE_URL = "https://api.themoviedb.org/3/search/movie";
+const TMDB_DISCOVER_MOVIE_URL = "https://api.themoviedb.org/3/discover/movie";
 const TMDB_MOVIE_DETAIL_URL = "https://api.themoviedb.org/3/movie";
 const TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 const TMDB_TIMEOUT_MS = 10_000;
@@ -30,10 +31,12 @@ const tmdbMovieHitSchema = z.object({
   original_title: z.string().default(""),
   release_date: z.string().nullish(),
   poster_path: z.string().nullish(),
+  overview: z.string().nullish(),
 });
 
 const tmdbSearchResponseSchema = z.object({
   results: z.array(tmdbMovieHitSchema),
+  total_pages: z.number().int().nonnegative().optional(),
 });
 
 const tmdbMovieDetailSchema = z.object({
@@ -256,4 +259,154 @@ export async function getMovieById(id: number): Promise<TmdbMovieDetail | null> 
     runtime: data.runtime && data.runtime > 0 ? data.runtime : null,
     genres: data.genres.map((genre) => genre.name.trim()).filter(Boolean),
   };
+}
+
+const MOOD_GENRE_RULES: ReadonlyArray<{ genreId: number; pattern: RegExp }> = [
+  { genreId: 10752, pattern: /(?<!\p{L})(?:savaş|savas|asker|cephe|ordu|muharebe)/u },
+  { genreId: 27, pattern: /(?<!\p{L})(?:korku|ürpert|urpert|hayalet|canavar|kabus|zombi|vampir)/u },
+  { genreId: 878, pattern: /(?<!\p{L})(?:bilim\s*kurgu|uzay|gelecek|yapay\s*zeka|distopya|sci-fi)/u },
+  { genreId: 16, pattern: /(?<!\p{L})(?:animasyon|çizgi|cizgi|anime|masal|nostalji)/u },
+  { genreId: 99, pattern: /(?<!\p{L})belgesel/u },
+  { genreId: 10402, pattern: /(?<!\p{L})(?:müzik|muzik|müzikal|muzikal|konser)/u },
+  { genreId: 36, pattern: /(?<!\p{L})(?:tarih|tarihi|dönem|donem|antik)/u },
+  { genreId: 80, pattern: /(?<!\p{L})(?:suç|suc|mafya|gangster|soygun)/u },
+  { genreId: 9648, pattern: /(?<!\p{L})(?:gizem|polisiye|dedektif|esrar|yağmur|yagmur)/u },
+  { genreId: 10749, pattern: /(?<!\p{L})(?:aşk|ask|romantik|sevgi|flört|flort)/u },
+  { genreId: 35, pattern: /(?<!\p{L})(?:komedi|eğlen|eglen|gülmek|gulmek|kahkaha|neşe|nese|hafif|kafamı\s*dağıt|kafami\s*dagit|keyif)/u },
+  { genreId: 28, pattern: /(?<!\p{L})(?:aksiyon|dövüş|dovus|adrenalin|hızlı|hizli)/u },
+  { genreId: 12, pattern: /(?<!\p{L})(?:macera|yolculuk|keşif|kesif)/u },
+  { genreId: 14, pattern: /(?<!\p{L})(?:fantastik|büyü|buyu|ejderha|masalsı|masalsi)/u },
+  { genreId: 10751, pattern: /(?<!\p{L})(?:aile|çocuk|cocuk|sıcak|sicak|içimi\s*ısıt|icimi\s*isit|umut|iyi\s*hisset)/u },
+  { genreId: 53, pattern: /(?<!\p{L})(?:gerilim|heyecan|sürükle|surukle|psikolojik)/u },
+  { genreId: 18, pattern: /(?<!\p{L})(?:hüzün|huzun|mutsuz|ağla|agla|dram|duygusal|yalnız|yalniz|melankoli)/u },
+];
+
+const DISCOVER_SORT_OPTIONS = ["popularity.desc", "vote_average.desc", "revenue.desc"] as const;
+
+function extractMatchedGenreIds(mood: string): number[] {
+  const normalized = mood.toLocaleLowerCase("tr-TR");
+  const matched: number[] = [];
+  for (const rule of MOOD_GENRE_RULES) {
+    if (rule.pattern.test(normalized)) {
+      matched.push(rule.genreId);
+    }
+  }
+  return matched.slice(0, 2);
+}
+
+function summarizeOverview(overview: string | null | undefined): string {
+  const cleaned = overview?.replace(/\s+/g, " ").trim();
+  if (!cleaned) {
+    return "TMDB kataloğundan ruh haline uygun olarak seçildi.";
+  }
+  if (cleaned.length <= 200) return cleaned;
+  const cut = cleaned.slice(0, 197);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+}
+
+async function fetchTmdbDiscoverPage(
+  genreIds: readonly number[],
+  page: number,
+  sortBy: string
+): Promise<{ results: TmdbMovieHit[]; totalPages: number }> {
+  const url = new URL(TMDB_DISCOVER_MOVIE_URL);
+  url.searchParams.set("include_adult", "false");
+  url.searchParams.set("include_video", "false");
+  url.searchParams.set("language", "tr-TR");
+  url.searchParams.set("sort_by", sortBy);
+  url.searchParams.set("vote_count.gte", "150");
+  url.searchParams.set("vote_average.gte", "6.2");
+  url.searchParams.set("page", String(page));
+  if (genreIds.length > 0) {
+    url.searchParams.set("with_genres", genreIds.join(","));
+  }
+  if (
+    !genreIds.includes(10749) &&
+    (genreIds.includes(10752) || genreIds.includes(27) || genreIds.includes(28))
+  ) {
+    url.searchParams.set("without_genres", "10749");
+  }
+
+  const headers = applyTmdbAuth(url);
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers,
+    signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
+    cache: "no-store",
+  }).catch((error: unknown) => {
+    logServerError(error, "tmdb/discover-fetch");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  });
+
+  if (!response.ok) {
+    logServerError(`TMDB discover HTTP ${response.status}`, "tmdb/discover-http");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  }
+
+  const rawPayload: unknown = await response.json().catch(() => null);
+  const parsed = tmdbSearchResponseSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    logServerError(parsed.error, "tmdb/discover-parse");
+    throw new ApiError(502, ERROR_MESSAGES.UPSTREAM);
+  }
+
+  return {
+    results: parsed.data.results,
+    totalPages: parsed.data.total_pages ?? 1,
+  };
+}
+
+export async function discoverMoviesByMood(
+  mood: string,
+  excludeTitles: readonly string[] = [],
+  limit = 5
+): Promise<VerifiedMovie[]> {
+  const genreIds = extractMatchedGenreIds(mood);
+  const excludedSet = new Set(excludeTitles.map((t) => t.toLocaleLowerCase("tr-TR").trim()));
+  const sortBy = DISCOVER_SORT_OPTIONS[Math.floor(Math.random() * DISCOVER_SORT_OPTIONS.length)];
+  const randomPage = Math.floor(Math.random() * 10) + 1;
+
+  let { results } = await fetchTmdbDiscoverPage(genreIds, randomPage, sortBy);
+  if (results.length < limit) {
+    const fallback = await fetchTmdbDiscoverPage(genreIds, 1, "popularity.desc");
+    results = fallback.results;
+  }
+  if (results.length < limit && genreIds.length > 1) {
+    const singleGenreFallback = await fetchTmdbDiscoverPage([genreIds[0]], 1, "popularity.desc");
+    results = singleGenreFallback.results;
+  }
+
+  const shuffled = [...results];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const verifiedList: VerifiedMovie[] = [];
+  const seenIds = new Set<number>();
+
+  for (const hit of shuffled) {
+    const title = hit.title.trim() || hit.original_title.trim();
+    const year = parseReleaseYear(hit.release_date);
+    const posterUrl = buildTmdbPosterUrl(hit.poster_path);
+    if (!title || year === null || !posterUrl) continue;
+    if (seenIds.has(hit.id)) continue;
+    if (excludedSet.has(title.toLocaleLowerCase("tr-TR"))) continue;
+
+    const validated = verifiedMovieSchema.safeParse({
+      id: hit.id,
+      title,
+      year,
+      posterUrl,
+      reason: summarizeOverview(hit.overview),
+    });
+    if (!validated.success) continue;
+
+    seenIds.add(hit.id);
+    verifiedList.push(validated.data);
+    if (verifiedList.length >= limit) break;
+  }
+
+  return verifiedList;
 }

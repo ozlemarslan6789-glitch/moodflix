@@ -77,6 +77,26 @@ ROADMAP.md          Yol haritası, milestone'lar, riskler
 3. Agent'a `/start-phase 1` yaz. Faz bitince `/finish-phase`.
 4. Her faz: **ayrı branch → görevler → commit → main'e merge**. Detay: `.agent/rules/04-git-workflow.md`.
 
+## Test ve güvenlik kontrolü (Faz 6)
+
+- **Spoiler & Prompt Injection Değerlendirmesi:** 20 tuzak soru + 5 prompt injection denemesi:
+  ```bash
+  node scripts/spoiler-eval.ts
+  ```
+- **Üretim bağımlılık denetimi:** `npm audit --omit=dev` (0 zafiyet)
+- **Kod kalitesi ve derleme:** `npm run lint`, `npm run typecheck`, `npm run build`
+- **Güvenlik başlıkları & Rate limit:** `next.config.ts` (CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`), `src/lib/ratelimit.ts` (IP tabanlı hız sınırı), `.next/static` istemci paketinde anahtar sızıntısı yok.
+
+## Canlı yayın (Vercel)
+
+- **Canlı bağlantı:** _Vercel deploy sonrası buraya eklenecek_
+- **Ortam değişkenleri (Vercel Project Settings → Environment Variables):**
+  - `TMDB_API_KEY` (zorunlu)
+  - `ANTHROPIC_API_KEY` (canlı Claude öneri/sohbet için; boş bırakılırsa mock moda düşer)
+  - `ANTHROPIC_MODEL_RECOMMEND` (varsayılan: `claude-haiku-5-5`)
+  - `ANTHROPIC_MODEL_CHAT` (varsayılan: `claude-sonnet-5-5`)
+  - `RATE_LIMIT_PER_MIN` (varsayılan: `10`)
+
 ## Git geçmişi
 
 Bu repo hazır gelir: 6 faz branch'i (`phase/1-scaffold` ... `phase/6-test-release`) ve her birinin commit'i mevcuttur (`git log --graph --oneline --all`).

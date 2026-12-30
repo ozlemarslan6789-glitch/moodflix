@@ -12,6 +12,11 @@ const SAMPLE_MOODS = [
   "Hüzünlü bir akşam, içimi ısıtacak bir film",
   "Kafamı dağıtacak hafif ve zeki bir komedi",
   "Yağmurlu gecede gizemli ama yormayan bir gerilim",
+  "Bol ağlamalı ama umut veren bir aşk filmi",
+  "Adrenalini yüksek, tempolu bir aksiyon",
+  "Gerçekten ürperten sürükleyici bir korku",
+  "Zihnimi açacak atmosferik bir bilim kurgu",
+  "Nostaljik ve masalsı bir animasyon",
 ] as const;
 
 type RequestState =
@@ -38,7 +43,8 @@ export function MoodForm() {
     };
   }, []);
 
-  const fetchRecommendations = useCallback(async (rawMood: string) => {
+  const fetchRecommendations = useCallback(
+    async (rawMood: string, excludeTitles?: readonly string[]) => {
     const trimmed = rawMood.trim();
     if (!trimmed) {
       setValidationError("Lütfen ruh halinizi kısaca yazın.");
@@ -63,7 +69,10 @@ export function MoodForm() {
       const response = await fetch("/api/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mood: trimmed }),
+        body: JSON.stringify({
+          mood: trimmed,
+          ...(excludeTitles && excludeTitles.length > 0 ? { excludeTitles } : {}),
+        }),
         signal: controller.signal,
       });
 
@@ -317,9 +326,26 @@ export function MoodForm() {
             <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
               Sana Özel Film Önerileri
             </h2>
-            <span className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-              {state.movies.length} film doğrulandı
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                {state.movies.length} film doğrulandı
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  void fetchRecommendations(
+                    state.mood,
+                    state.movies.map((movie) => movie.title)
+                  )
+                }
+                className="min-h-9"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>Farklı öneriler</span>
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

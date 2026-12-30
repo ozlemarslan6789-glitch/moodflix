@@ -29,6 +29,7 @@ export const moodSchema = z
 
 export const recommendRequestSchema = z.object({
   mood: moodSchema,
+  excludeTitles: z.array(z.string().trim().min(1).max(120)).max(25).optional(),
 });
 
 export const movieIdSchema = z
