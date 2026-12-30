@@ -89,12 +89,16 @@ ROADMAP.md          Yol haritası, milestone'lar, riskler
 
 ## Canlı yayın (Vercel)
 
-- **Canlı bağlantı:** _Vercel deploy sonrası buraya eklenecek_
+- **Canlı bağlantı:** [https://moodflix-steel-two.vercel.app](https://moodflix-steel-two.vercel.app)
+- **Canlı Mobil Lighthouse:** Performance **99/100** • Accessibility **100/100** • LCP **1.0 sn** • CLS **0**
+
+![MoodFlix Canlı Önizleme](docs/screenshot.png)
+
 - **Ortam değişkenleri (Vercel Project Settings → Environment Variables):**
   - `TMDB_API_KEY` (zorunlu)
-  - `ANTHROPIC_API_KEY` (canlı Claude öneri/sohbet için; boş bırakılırsa mock moda düşer)
-  - `ANTHROPIC_MODEL_RECOMMEND` (varsayılan: `claude-haiku-5-5`)
-  - `ANTHROPIC_MODEL_CHAT` (varsayılan: `claude-sonnet-5-5`)
+  - `GEMINI_API_KEY` veya `ANTHROPIC_API_KEY` (canlı yapay zekâ öneri/sohbet için; boş bırakılırsa TMDB Discover + spoiler'sız yedek moda düşer)
+  - `GEMINI_MODEL_RECOMMEND` / `GEMINI_MODEL_CHAT` (varsayılan: `gemini-2.5-flash`)
+  - `ANTHROPIC_MODEL_RECOMMEND` / `ANTHROPIC_MODEL_CHAT` (isteğe bağlı alternatif sağlayıcı)
   - `RATE_LIMIT_PER_MIN` (varsayılan: `10`)
 
 ## Git geçmişi
